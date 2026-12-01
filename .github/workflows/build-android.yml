@@ -27,12 +27,12 @@ jobs:
       - name: Conferir assinatura e gerar checksum
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LOBO-Antivirus-3.0-TESTE.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/LOBO-Antivirus-3.0-TESTE.apk
-          (cd dist && sha256sum LOBO-Antivirus-3.0-TESTE.apk > SHA256SUMS.txt)
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LOBO-Antivirus-3.0.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/LOBO-Antivirus-3.0.apk
+          (cd dist && sha256sum LOBO-Antivirus-3.0.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: LOBO-Antivirus-3.0-TESTE
+          name: LOBO-Antivirus-3.0
           path: dist/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4

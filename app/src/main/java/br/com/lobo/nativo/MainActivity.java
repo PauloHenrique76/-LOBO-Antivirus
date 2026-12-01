@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
         });
         scroll.addView(box, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
         box.addView(text("LOBO ANTIVÍRUS 3.0", 25));
-        box.addView(text("Versão de desenvolvimento • Motor local SHA-256", 16));
+        box.addView(text("Motor local SHA-256 • Varredura manual", 16));
         box.addView(text("Varredura manual de APKs acessíveis. Base experimental de três hashes não validados. Não substitui o Play Protect.", 15));
         scan = new Button(this); scan.setText("INICIAR VARREDURA"); box.addView(scan);
         result = text("Aguardando varredura.\nProteção contínua, firewall e atualização automática ainda não implementados.", 16); box.addView(result);
