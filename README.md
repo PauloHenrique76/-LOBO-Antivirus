@@ -1,1 +1,4 @@
-# -LOBO-Antivirus
+# LOBO Antivírus 3.0 — desenvolvimento
+Reconstrução independente baseada no APK experimental 0.4, não recuperação integral. Varredura manual local por SHA-256 de APKs acessíveis, incluindo splits. Três hashes de procedência não confirmada. Ausência de correspondências não comprova segurança. Não requer root. Não substitui Play Protect. Firewall, proteção contínua, atualização de regras e diagnóstico de hardware não implementados. Imagem decorativa omitida nesta revisão.
+
+Em Actions, abra Compilar LOBO Android 3.0. O push na main aciona o build automaticamente; também é possível Run workflow. Após sucesso, baixe o artefato LOBO-Antivirus-3.0-TESTE, extraia o APK e confira o SHA256SUMS. A chave debug é somente para testes e não garante atualização de APKs anteriores. Para produção, use chave privada durável mantida fora do repositório e valide em aparelhos reais. Não desative Play Protect.

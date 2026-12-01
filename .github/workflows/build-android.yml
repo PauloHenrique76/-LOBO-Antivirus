@@ -1,0 +1,41 @@
+name: Compilar LOBO Android 3.0
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Instalar SDK Android
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Testes unitários e compilação de debug
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Conferir assinatura e gerar checksum
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/LOBO-Antivirus-3.0-TESTE.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/LOBO-Antivirus-3.0-TESTE.apk
+          (cd dist && sha256sum LOBO-Antivirus-3.0-TESTE.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LOBO-Antivirus-3.0-TESTE
+          path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: relatorio-testes-unitarios
+          path: app/build/reports/tests/
+          if-no-files-found: ignore
