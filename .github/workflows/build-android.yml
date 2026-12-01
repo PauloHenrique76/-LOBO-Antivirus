@@ -24,6 +24,19 @@ jobs:
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Testes unitários e compilação release sem assinatura
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Preparar APK alinhado para assinatura privada fora do GitHub
+        if: github.event_name == 'push'
+        run: |
+          mkdir -p signing-input
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 app/build/outputs/apk/release/app-release-unsigned.apk signing-input/LOBO-unsigned.apk
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" signing-input/apksigner.jar
+          sha256sum signing-input/* > signing-input/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: LOBO-ENTRADA-ASSINATURA-NAO-INSTALAR
+          path: signing-input/
+          if-no-files-found: error
       - name: Assinar APK com certificado permanente
         if: github.event_name == 'workflow_dispatch'
         env:
