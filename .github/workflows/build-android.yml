@@ -22,15 +22,44 @@ jobs:
         uses: android-actions/setup-android@v4
       - name: Instalar SDK Android
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Testes unitários e compilação de debug
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
-      - name: Conferir assinatura e gerar checksum
+      - name: Testes unitários e compilação release sem assinatura
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Assinar APK com certificado permanente
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          LOBO_SIGNING_BUNDLE: ${{ secrets.LOBO_SIGNING_BUNDLE }}
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/LOBO-Antivirus-3.0.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist/LOBO-Antivirus-3.0.apk
-          (cd dist && sha256sum LOBO-Antivirus-3.0.apk > SHA256SUMS.txt)
+          python3 - <<'PY'
+          import os, json, base64, tempfile, subprocess
+          from pathlib import Path
+          raw = os.environ.pop("LOBO_SIGNING_BUNDLE", "")
+          if not raw:
+              raise SystemExit("Configure o segredo LOBO_SIGNING_BUNDLE antes de assinar.")
+          bundle = json.loads(raw)
+          password = bundle["password"]
+          print("::add-mask::" + password, flush=True)
+          tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
+          source = Path("app/build/outputs/apk/release/app-release-unsigned.apk")
+          out = Path("dist/LOBO-Antivirus-3.0.apk")
+          out.parent.mkdir(exist_ok=True)
+          with tempfile.TemporaryDirectory() as tmp:
+              key = Path(tmp) / "lobo.p12"
+              key.write_bytes(base64.b64decode(bundle["keystore"], validate=True))
+              key.chmod(0o600)
+              aligned = Path(tmp) / "aligned.apk"
+              subprocess.run([str(tools / "zipalign"), "-f", "4", str(source), str(aligned)], check=True)
+              env = dict(os.environ, LOBO_KEY_PASSWORD=password)
+              subprocess.run([str(tools / "apksigner"), "sign", "--ks", str(key), "--ks-type", "PKCS12", "--ks-key-alias", "lobo", "--ks-pass", "env:LOBO_KEY_PASSWORD", "--key-pass", "env:LOBO_KEY_PASSWORD", "--out", str(out), str(aligned)], check=True, env=env)
+          verified = subprocess.check_output([str(tools / "apksigner"), "verify", "--verbose", "--print-certs", str(out)], text=True)
+          print(verified)
+          expected = "14f783bd1591ba2a17e9702829ee3493913d2657ebff64d2343c8e5b6d5618a2"
+          if "certificate SHA-256 digest: " + expected not in verified:
+              raise SystemExit("Certificado inesperado; APK não será disponibilizado.")
+          import hashlib
+          (out.parent / "SHA256SUMS.txt").write_text(hashlib.sha256(out.read_bytes()).hexdigest() + "  " + out.name + "\n")
+          PY
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: LOBO-Antivirus-3.0
           path: dist/
